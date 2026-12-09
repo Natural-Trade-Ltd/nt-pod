@@ -94,12 +94,14 @@ function inicio0(msg){
    +'<div class="k">Transportista · unidad</div><div class="v">'+esc(D.transportista||'—')+' · '+esc(D.unidad||'')+'</div>'
    +'<div class="k">Estatus</div><div>'+esc(D.status||'—')+(D.pod?' · ✔ POD recibido':'')+'</div></div>'
    +(D.cerrado?'<div class="msg errm" style="font-size:17px"><b>⚠ Este link ya está cerrado.</b><br>Es de un viaje que ya se entregó. Si vas en un viaje nuevo, abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva.</div>':pasos());
-  if(!D.cerrado&&(D.pod||RK.indexOf(D.status||'')>=5))$('#app').insertAdjacentHTML('afterbegin','<div class="msg errm" style="font-size:17px"><b>⚠ Este viaje ya se '+(D.traslado?'descargó':'entregó')+'.</b><br>Si vas en un viaje nuevo, este link <b>no es el tuyo</b>: abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva.</div>');
+  // 9-dic: «entregada sin POD» por logística, pero el chofer aún puede subir la Carta Porte firmada → aviso amable, no el rojo
+  if(!D.cerrado&&D.falta_pod)$('#app').insertAdjacentHTML('afterbegin','<div class="msg infom" style="font-size:16px"><b>Falta la foto de la '+(D.traslado?'descarga':'Carta Porte firmada')+'.</b><br>Logística ya registró este viaje, pero todavía no tiene tu evidencia. Cuando '+(D.traslado?'descargues':'entregues')+', regístralo aquí abajo.</div>');
+  else if(!D.cerrado&&(D.pod||RK.indexOf(D.status||'')>=5))$('#app').insertAdjacentHTML('afterbegin','<div class="msg errm" style="font-size:17px"><b>⚠ Este viaje ya se '+(D.traslado?'descargó':'entregó')+'.</b><br>Si vas en un viaje nuevo, este link <b>no es el tuyo</b>: abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva.</div>');
   if(!D.cerrado){[['a0','salida'],['a1','llegada'],['a2','entrega'],['a4','pod_extra'],['a3','incidente']].forEach(([id,acc])=>{if($('#'+id))$('#'+id).onclick=()=>forma(acc);});}
 }
 // Cada botón desaparece cuando su paso ya quedó registrado (Jorge 27-sep); en su lugar sale una palomita
 const RK=['Borrador','Asignada','Confirmada','En tránsito','En destino','Entregada','POD recibido','Facturada','Cerrada'];
-function pasos(){const rk=RK.indexOf(D.status||'');const ok=t=>'<div class="msg okm">✔ '+t+'</div>';
+function pasos(){const rk=D.falta_pod?(D.llegada?4:3):RK.indexOf(D.status||'');const ok=t=>'<div class="msg okm">✔ '+t+'</div>';
   const salio=rk>=3,llego=rk>=4||!!D.llegada,entrego=!!D.pod||rk>=5;
   const T=!!D.traslado;
   return (salio?ok('Salida registrada'):'<button class="big b0" id="a0">🚚 Ya cargué y salí</button>')
@@ -135,7 +137,7 @@ function forma(acc,nuevo){gps();
         parcial:nuevo?'nuevo':(D.multi&&CUR?CUR:undefined),placas:nuevo?$('#pl').value.trim():undefined,carga_txt:nuevo?$('#cg').value.trim():undefined})});
       const j=await r.json();if(j.error)throw new Error(j.error);
       if(D.multi){if(j.parcial){CUR=j.parcial;try{localStorage.setItem(MIA,CUR);}catch(e){}}try{await cargar();}catch(e){}inicio(j.msg+(nuevo&&j.parcial?' Eres la '+deN(j.parcial)+'.':''));return;}
-      if(acc==='salida')D.status='En tránsito';if(acc==='llegada'){D.status='En destino';D.llegada=new Date().toISOString();}if(acc==='entrega'){D.pod=true;D.status='POD recibido';}
+      if(acc==='salida')D.status='En tránsito';if(acc==='llegada'){D.status='En destino';D.llegada=new Date().toISOString();}if(acc==='entrega'){D.pod=true;D.falta_pod=false;D.status='POD recibido';}
       inicio(j.msg);}
     catch(er){$('#go').disabled=false;m.innerHTML='<div class="msg errm">'+esc(er.message||'No se pudo enviar. Revisa tu señal e intenta de nuevo.')+'</div>';}};
 }
