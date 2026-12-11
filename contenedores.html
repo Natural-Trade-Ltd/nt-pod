@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Contenedores · Global Forest</title>
+<style>
+/* Dueto Tierra (sistema de diseño NT/GF) */
+:root{--bg:#F2EDE3;--card:#FBF8F1;--line:#E0D8C8;--ink:#3A3129;--sub:#71655A;--faint:#9C8F80;--acc:#587F6B;--accInk:#F6FBF7;--acc2:#8A6F5B;
+  --riesgo:#AE4E2B;--alerta:#9A6A12;--info:#3D6F9E;--okBg:#E4EDE7;--alertaBg:#F5EBD6;--riesgoBg:#F6E3DA;--infoBg:#E4EDF6}
+@media (prefers-color-scheme:dark){:root{--bg:#1A1713;--card:#241F1A;--line:#3A322A;--ink:#F0EAE0;--sub:#BCAFA0;--faint:#8D8072;--acc:#8FB89F;--accInk:#17241C;--acc2:#C9A87F;
+  --riesgo:#E0785A;--alerta:#E0B463;--info:#7FA8D8;--okBg:#1E2E24;--alertaBg:#33291A;--riesgoBg:#33211B;--infoBg:#1C2836}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 10px;max-width:600px;margin:auto}
+header .eb{font-size:12px;font-weight:600;letter-spacing:.12em;color:var(--sub);text-transform:uppercase}
+header h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:400;font-size:28px;margin:4px 0 0;letter-spacing:-.01em}
+header .rg{width:60px;height:3px;background:var(--acc2);margin:10px 0 4px;border-radius:2px}
+main{padding:0 16px 30px;max-width:600px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.k{color:var(--faint);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+.v{margin-bottom:6px}
+b{font-weight:600}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:16px;margin:10px 0;font:inherit;font-size:17px;font-weight:600;color:var(--accInk);background:var(--acc);cursor:pointer;text-align:center}
+.big.sec{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.big[disabled]{opacity:.6}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.ok{background:var(--okBg);color:var(--acc)}.al{background:var(--alertaBg);color:var(--alerta)}.ri{background:var(--riesgoBg);color:var(--riesgo)}.in{background:var(--infoBg);color:var(--info)}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.thumbs div{position:relative;width:31%}.thumbs img{width:100%;border-radius:10px;display:block}
+.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.6);color:#fff;font-size:15px}
+.fbtn{display:inline-block;margin:6px 6px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer}
+.fbtn input{display:none}
+.msg{padding:12px 14px;border-radius:12px;margin:10px 0}
+.okm{background:var(--okBg);color:var(--acc)}.errm{background:var(--riesgoBg);color:var(--riesgo)}.infom{background:var(--infoBg);color:var(--info)}.alm{background:var(--alertaBg);color:var(--alerta)}
+.muted{color:var(--sub);font-size:14px}
+.pre{white-space:pre-wrap;font-size:14px;color:var(--sub)}
+.venta{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.k+.venta{border-top:0;margin-top:4px;padding-top:0}
+.volver{background:none;border:0;color:var(--acc);font:inherit;padding:8px 0;cursor:pointer}
+details summary{cursor:pointer;font-weight:600;color:var(--acc)}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{border-color:var(--acc);background:var(--okBg);color:var(--acc)}
+.ctr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ctr:first-of-type{border-top:0}
+.ctr .n{font-family:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;font-weight:600;flex:1}
+.chk{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;border-top:1px solid var(--line);font-weight:400}.chk input{width:22px;height:22px;flex:none}
+.chk .n{font-family:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;font-weight:600}
+.prod{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}.prod:first-of-type{border-top:0}
+</style>
+</head>
+<body>
+<header><div class="eb">Global Forest · Portal del patio</div><h1 id="h1">Contenedores</h1><div class="rg"></div><div class="muted" id="hsub">&nbsp;</div></header>
+<main id="app"><div class="msg infom">Cargando…</div></main>
+<script>
+// DESPACHO A PATIO (11-dic-2026, Jorge con el proceso de Eduardo): una liga / QR por despacho de contenedores puerto → patio.
+// El patio confirma por contenedor la LLEGADA y la DESCARGA (desconsolidación) con fotos. Datos en Supabase (patio-api);
+// NetSuite los aplica cada 15 min (fechas en los traslados, fotos en la ICPO, aviso a logística, cambio de ubicación del inventario).
+const API='https://cytopyytymxjwvfhosvg.supabase.co/functions/v1/patio-api';
+const D=new URLSearchParams(location.search).get('d')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fc=f=>{const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(+m[3])+'-'+MES[+m[2]-1]:'';};
+const ymdLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const local=iso=>{const d=new Date(iso);return isNaN(d)?'':fc(ymdLocal(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const ahoraInput=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
+let X=null;
+async function cargar(){const r=await fetch(API+'?d='+encodeURIComponent(D));const j=await r.json();if(j.error)throw new Error(j.error);X=j.despacho;}
+function reducir(f){return new Promise((ok,ko)=>{const img=new Image();const rd=new FileReader();
+  rd.onload=()=>{img.onload=()=>{const m=1600;let w=img.width,h=img.height;if(Math.max(w,h)>m){const k=m/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+    ok({base64:cv.toDataURL('image/jpeg',0.8).split(',')[1],url:cv.toDataURL('image/jpeg',0.4)});};img.onerror=ko;img.src=rd.result;};
+  rd.onerror=ko;rd.readAsDataURL(f);});}
+function inicio(msg){
+  const fi=X.ficha||{},C=X.contenedores||[],P=fi.productos||[],V=fi.ventas||[];
+  $('#h1').textContent=C.length+' contenedor'+(C.length===1?'':'es');
+  $('#hsub').textContent=[X.patio,'orden '+(X.icpo||''),X.puerto?'de '+X.puerto:''].filter(Boolean).join(' · ');
+  const nL=C.filter(c=>c.llegada).length,nD=C.filter(c=>c.descarga).length;
+  const chip=c=>c.descarga?'<span class="chip ok">Descargado '+esc(local(c.descarga))+'</span>':c.llegada?'<span class="chip al">Llegó '+esc(local(c.llegada))+' · falta descargar</span>':'<span class="chip in">En camino</span>';
+  $('#app').innerHTML=(msg?'<div class="msg okm">'+esc(msg)+'</div>':'')
+   +(X.cerrado?'<div class="msg errm"><b>Este despacho ya se cerró.</b> Si hay algo pendiente, escríbanos por correo.</div>':'')
+   +(nD===C.length&&C.length?'<div class="msg okm"><b>✔ Todos los contenedores están descargados.</b> ¡Gracias!</div>':'')
+   +'<div class="card"><div class="k">Contenedores</div>'+C.map(c=>'<div class="ctr"><span class="n">'+esc(c.num)+'</span>'+chip(c)+'</div>').join('')
+   +(X.ult_libre?'<div class="k" style="margin-top:12px">Último día libre del contenedor</div><div class="v"><b>'+esc(fc(X.ult_libre))+'</b> · devuelvan el vacío antes de esa fecha</div>':'')
+   +'</div>'
+   +(X.cerrado?'':(nL<C.length?'<button class="big" id="bLl">✔ Llegaron contenedores</button>':'')
+     +(nD<C.length?'<button class="big '+(nL<C.length?'sec':'')+'" id="bDe">📦 Ya se descargaron (desconsolidación)</button>':'')
+     +'<button class="big sec" id="bFo">📷 Mandar más fotos</button>')
+   +(P.length?'<div class="card"><div class="k">Qué van a recibir</div>'+P.map(p=>'<div class="prod"><span>'+esc(p.desc)+'</span><b>'+esc(p.paquetes)+'</b></div>').join('')+'</div>':'')
+   +(V.length?'<div class="card"><div class="k">Ventas</div>'+V.map(v=>'<div class="v"><b>'+esc(v.cliente)+'</b> <span class="muted">'+esc(v.so)+'</span></div>').join('')+'</div>':'')
+   +(fi.instrucciones?'<div class="card"><div class="k">Instrucciones</div><div class="pre">'+esc(fi.instrucciones)+'</div></div>':'')
+   +'<p class="muted">Esta liga es solo para el patio. Si algo no cuadra, escríbanos por correo.</p>';
+  if($('#bLl'))$('#bLl').onclick=()=>forma('llegada');
+  if($('#bDe'))$('#bDe').onclick=()=>forma('descarga');
+  if($('#bFo'))$('#bFo').onclick=()=>forma('fotos');
+}
+function forma(acc){
+  const C=X.contenedores||[];
+  const L=acc==='llegada'?C.filter(c=>!c.llegada):acc==='descarga'?C.filter(c=>!c.descarga):[];
+  const tit={llegada:'Llegada al patio',descarga:'Descarga / desconsolidación',fotos:'Más fotos'}[acc];
+  const fotoTxt={llegada:'Fotos (opcional)',descarga:'Fotos de la descarga (obligatorias): contenedor vacío, material en piso, tarja',fotos:'Fotos (hasta 15)'}[acc];
+  $('#app').innerHTML='<button class="volver" id="bk">← Volver</button><div class="card"><h2 style="margin:0 0 6px;font-weight:500;font-family:Iowan Old Style,Palatino Linotype,Georgia,serif">'+esc(tit)+'</h2>'
+   +(L.length?'<label>¿Cuáles contenedores?</label>'+L.map(c=>'<label class="chk"><input type="checkbox" class="cK" value="'+esc(c.num)+'" checked> <span class="n">'+esc(c.num)+'</span>'+(acc==='descarga'&&!c.llegada?' <span class="muted">(se marca también la llegada)</span>':'')+'</label>').join(''):'')
+   +(acc!=='fotos'?'<label>'+(acc==='llegada'?'¿Cuándo llegaron?':'¿Cuándo terminaron de descargar?')+'</label><input type="datetime-local" id="fe" value="'+ahoraInput()+'" max="'+ahoraInput()+'">':'')
+   +'<label>'+fotoTxt+'</label><label class="fbtn">📷 Tomar foto<input type="file" id="fc" accept="image/*" capture="environment"></label><label class="fbtn">🖼 Galería<input type="file" id="fg" accept="image/*" multiple></label><div class="thumbs" id="th"></div>'
+   +'<label>Su nombre</label><input id="nom" autocomplete="name">'
+   +'<label>Comentarios (opcional)</label><textarea id="nt" rows="3" placeholder="'+(acc==='descarga'?'Ej. paquetes dañados, faltantes, mojados':'Ej. llegó con el sello roto')+'"></textarea>'
+   +'<div id="m"></div><button class="big" id="go">Enviar</button></div>';
+  let fotos=[];
+  $('#bk').onclick=()=>inicio();
+  const pintar=()=>{$('#th').innerHTML=fotos.map((f,i)=>'<div><img src="'+f.url+'"><button data-i="'+i+'" aria-label="Quitar">×</button></div>').join('');
+    $('#th').querySelectorAll('button').forEach(b=>b.onclick=()=>{fotos.splice(+b.dataset.i,1);pintar();});};
+  const agregar=async e=>{for(const f of [...e.target.files]){if(fotos.length>=15)break;try{fotos.push(await reducir(f));}catch(er){}}e.target.value='';pintar();};
+  $('#fc').onchange=agregar;$('#fg').onchange=agregar;
+  $('#go').onclick=async()=>{const m=$('#m');
+    const sel=[...document.querySelectorAll('.cK:checked')].map(i=>i.value);
+    if(acc!=='fotos'&&!sel.length){m.innerHTML='<div class="msg errm">Marquen al menos un contenedor.</div>';return;}
+    if(acc!=='llegada'&&!fotos.length){m.innerHTML='<div class="msg errm">Agreguen al menos una foto.</div>';return;}
+    const fe=$('#fe')?$('#fe').value:'';if(acc!=='fotos'&&!fe){m.innerHTML='<div class="msg errm">Indiquen la fecha y hora.</div>';return;}
+    $('#go').disabled=true;m.innerHTML='<div class="msg infom">Enviando…</div>';
+    try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:D,accion:acc,contenedores:sel,
+        fecha:fe?new Date(fe).toISOString():undefined,fotos:fotos.map(f=>({base64:f.base64})),nombre:$('#nom').value,nota:$('#nt').value,hora_cel:new Date().toLocaleString('es-MX')})});
+      const j=await r.json();if(j.error)throw new Error(j.error);
+      try{await cargar();}catch(e){}inicio(j.msg);}
+    catch(er){$('#go').disabled=false;m.innerHTML='<div class="msg errm">'+esc(er.message||'No se pudo enviar. Revisen la señal e intenten de nuevo.')+'</div>';}};
+}
+(async()=>{
+  if(!D){$('#app').innerHTML='<div class="msg errm">Falta el código. Abran la liga del correo del despacho.</div>';return;}
+  try{await cargar();inicio();}
+  catch(e){$('#app').innerHTML='<div class="msg errm">'+esc(e.message||'No se pudo abrir el despacho.')+'</div><p class="muted">Abran de nuevo la liga del correo o escríbanos.</p>';}
+})();
+</script>
+</body>
+</html>
