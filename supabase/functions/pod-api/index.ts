@@ -19,8 +19,10 @@ const tokenOk = (t: unknown) => typeof t === 'string' && t.length >= 24 && /^[A-
 const PUBLICO = 'folio, so, cliente, destino, origen, transportista, unidad, carga, status, pod, llegada, cerrado, pod_at, traslado, multi, multi_total';
 // 6-oct (Jorge): el link de un camión se cierra 3 días después de su POD (los choferes guardan links de viajes anteriores)
 const DIAS_CIERRE = 3;
-const vencido = (c: { pod?: boolean; pod_at?: string | null; multi?: boolean; multi_total?: number | null }) =>
-  !(c.multi && !c.multi_total) && !!c.pod && !!c.pod_at && Date.now() - Date.parse(c.pod_at) > DIAS_CIERRE * 86400000;   // furgón abierto: el QR sigue vivo
+// 16-dic (Jorge): si el POD lo subió logística (WhatsApp) y el chofer aún no manda el suyo, el link le queda abierto 15 días
+const DIAS_CIERRE_LOG = 15;
+const vencido = (c: { pod?: boolean; pod_at?: string | null; multi?: boolean; multi_total?: number | null }, dias = DIAS_CIERRE) =>
+  !(c.multi && !c.multi_total) && !!c.pod && !!c.pod_at && Date.now() - Date.parse(c.pod_at) > dias * 86400000;   // furgón abierto: el QR sigue vivo
 const RK = ['Borrador', 'Asignada', 'Confirmada', 'En tránsito', 'En destino', 'Entregada', 'POD recibido', 'Facturada', 'Cerrada'];
 /** Entregas del furgón: la 1 es el camión del QR, luego las parciales. */
 async function parcialesDe(c: Record<string, any>) {
@@ -38,6 +40,12 @@ async function estado1(c: Record<string, any>) {
 // 9-dic (Jorge, Ericka · CP-GF-64684-01): logística confirma «entrega sin POD» (para el inventario) antes de que el camión llegue.
 // Ese camión queda «Entregada» sin POD: el chofer sigue pudiendo registrar llegada, entrega con la Carta Porte firmada e incidentes.
 const faltaPod = (c: Record<string, any>) => !c.pod && !c.cerrado && String(c.status || '') === 'Entregada';
+/** 16-dic (Jorge, Ericka): el camión ya está entregado pero lo registró logística; el chofer no ha mandado su entrega → puede seguir subiendo. */
+async function podDeLogistica(c: Record<string, any>) {
+  if (c.cerrado || faltaPod(c) || !(c.pod || RK.indexOf(String(c.status || '')) >= 5)) return false;
+  const { data, error } = await db.from('pod_evento').select('id').eq('token', c.token).eq('accion', 'entrega').or('parcial_n.eq.1,parcial_n.is.null').limit(1);
+  return !error && !(data || []).length;
+}
 const MSG_VIEJO = 'Este link es de un viaje que ya se entregó. Si vas en un viaje nuevo, abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva. Si el problema es de este viaje, llama a logística.';
 
 function b64ToBytes(b64: string) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -47,7 +55,7 @@ async function registrar(b: Record<string, unknown>) {
   if (!tokenOk(b.t)) return json({ error: 'Código no válido. Escanea de nuevo el QR de la Carta Porte.' }, 400);
   const { data: c0 } = await db.from('pod_camion').select('token, entrega_id, folio, status, cerrado, pod, llegada, pod_at, traslado, multi, multi_total').eq('token', b.t).maybeSingle();
   if (!c0) return json({ error: 'Código no válido o vencido.' }, 404);
-  const accion = String(b.accion || '');
+  let accion = String(b.accion || '');
   // Furgón (9-oct): la entrega que se registra. pn = 1 → el camión del QR (fila de pod_camion); pn ≥ 2 → pod_parcial
   let c: Record<string, any> = c0, pn: number | null = null, nuevaParcial = false;
   if (c0.multi && b.parcial != null && b.parcial !== '') {
@@ -76,17 +84,25 @@ async function registrar(b: Record<string, unknown>) {
     return json({ error: msg }, 409);
   };
   if (c.cerrado) return await rechazar('cerrado', 'Este camión ya está cerrado. ' + MSG_VIEJO);
-  if (vencido(c)) return await rechazar('link viejo (POD de hace más de ' + DIAS_CIERRE + ' días)', MSG_VIEJO);
+  const porLog = !nuevaParcial && !(pn && pn >= 2) && await podDeLogistica(c);
+  const dias = porLog ? DIAS_CIERRE_LOG : DIAS_CIERRE;
+  if (vencido(c, dias)) return await rechazar('link viejo (POD de hace más de ' + dias + ' días)', MSG_VIEJO);
   if (!['salida', 'llegada', 'entrega', 'pod_extra', 'incidente'].includes(accion)) return json({ error: 'Acción no válida.' }, 400);
   // no repetir pasos ya registrados (Jorge 27-sep): doble clic o link viejo
   const fp = !nuevaParcial && faltaPod(c);
   const rk = nuevaParcial ? -1 : fp ? (c.llegada ? 4 : 3) : RK.indexOf(String(c.status || ''));
+  // 16-dic (Jorge): nunca se rechaza un POD porque ya haya otro: se agrega a la entrega (no cambia fechas ni estatus)
+  let tipo = String(b.tipo || '');
+  if (!nuevaParcial && !fp && (c.pod || rk >= 5)) {
+    if (accion === 'entrega') { accion = 'pod_extra'; tipo = 'Carta Porte firmada (POD del transportista)'; }
+    else if (accion === 'llegada' && porLog) { accion = 'pod_extra'; tipo = 'Fotos de la llegada'; }
+  }
   if (accion === 'salida' && rk >= 3) return json({ error: 'La salida ya estaba registrada.' }, 409);
   if (accion === 'llegada' && (rk >= 4 || c.llegada)) return json({ error: 'La llegada ya estaba registrada.' }, 409);
   if (accion === 'entrega' && (c.pod || rk >= 5)) return json({ error: 'La entrega ya estaba registrada con su POD.' }, 409);
   if (accion === 'pod_extra' && !(c.pod || rk >= 5 || fp)) return json({ error: 'Primero registra la entrega con la foto de la Carta Porte.' }, 409);
   // 6-oct: un incidente en un camión ya entregado casi siempre es el link de un viaje anterior → se rechaza con instrucciones
-  if (!nuevaParcial && accion !== 'pod_extra' && (c.pod || rk >= 5)) return await rechazar('camión ya entregado', MSG_VIEJO);
+  if (!nuevaParcial && !porLog && accion !== 'pod_extra' && (c.pod || rk >= 5)) return await rechazar('camión ya entregado', MSG_VIEJO);
   const fotos = (Array.isArray(b.fotos) ? b.fotos : []).slice(0, 10) as { base64?: string; tipo?: string }[];
   if (accion !== 'incidente' && !fotos.length) return json({ error: 'Toma la foto antes de enviar.' }, 400);
   const rutas: string[] = [];
@@ -105,7 +121,7 @@ async function registrar(b: Record<string, unknown>) {
     const { error: e3 } = await db.from('pod_parcial').insert({ token: c0.token, n: pn, placas: txt(b.placas, 40), chofer: txt(b.nombre, 120), carga_txt: txt(b.carga_txt, 2000) });
     if (e3) return json({ error: 'No se pudo abrir la entrega: ' + e3.message }, 500);
   }
-  const { error: e2 } = await db.from('pod_evento').insert({ token: c.token, entrega_id: c.entrega_id, accion, parcial_n: pn, placas: txt(b.placas, 40), carga_txt: txt(b.carga_txt, 2000), tipo: String(b.tipo || '').slice(0, 80) || null,
+  const { error: e2 } = await db.from('pod_evento').insert({ token: c.token, entrega_id: c.entrega_id, accion, parcial_n: pn, placas: txt(b.placas, 40), carga_txt: txt(b.carga_txt, 2000), tipo: tipo.slice(0, 80) || null,
     nombre: String(b.nombre || '').slice(0, 120) || null, nota: String(b.nota || '').slice(0, 2000) || null, lat: n(b.lat), lng: n(b.lng), prec: n(b.prec),
     hora_cel: String(b.hora_cel || '').slice(0, 60) || null, fotos: rutas });
   if (e2) return json({ error: 'No se pudo registrar: ' + e2.message }, 500);
@@ -169,7 +185,9 @@ Deno.serve(async (req) => {
       if (!tokenOk(t)) return json({ error: 'Código no válido.' }, 400);
       const { data } = await db.from('pod_camion').select(PUBLICO + ', token').eq('token', t).maybeSingle();
       if (!data) return json({ error: 'Código no válido o vencido.' }, 404);
-      if (vencido(data)) data.cerrado = true;
+      const porLog = await podDeLogistica(data);
+      if (vencido(data, porLog ? DIAS_CIERRE_LOG : DIAS_CIERRE)) data.cerrado = true;
+      (data as Record<string, unknown>).pod_logistica = porLog && !data.cerrado;
       (data as Record<string, unknown>).falta_pod = faltaPod(data);
       const parciales = data.multi ? await parcialesDe(data) : null;
       delete (data as Record<string, unknown>).token;

@@ -46,7 +46,7 @@ let D=null,P=null,CUR=null,GPS={};
 // 9-oct (Jorge): furgón con un solo QR (carga definida por el patio). Cada camión es una «entrega parcial»: la 1 es el camión del QR;
 // «Soy un camión nuevo» abre la siguiente. CUR = la entrega que este celular está siguiendo (se recuerda en el celular).
 const MIA='pod_parcial_'+T;
-const S=()=>{if(!D||!D.multi||!CUR||CUR===1)return D;const e=(P||[]).find(x=>x.n===CUR)||{};return Object.assign({},D,{status:e.status,llegada:e.llegada,pod:!!e.pod});};
+const S=()=>{if(!D||!D.multi||!CUR||CUR===1)return D;const e=(P||[]).find(x=>x.n===CUR)||{};return Object.assign({},D,{status:e.status,llegada:e.llegada,pod:!!e.pod,pod_logistica:false});};
 const deN=n=>'Entrega '+n+' de '+(D.multi_total||'?');
 async function cargar(){const r=await fetch(API+'?t='+encodeURIComponent(T));const j=await r.json();if(j.error)throw new Error(j.error);D=j.camion;P=j.parciales||null;
   if(D.multi&&CUR==null){try{const n=+localStorage.getItem(MIA);if(n&&(P||[]).some(x=>x.n===n))CUR=n;}catch(e){}}}
@@ -96,6 +96,8 @@ function inicio0(msg){
    +(D.cerrado?'<div class="msg errm" style="font-size:17px"><b>⚠ Este link ya está cerrado.</b><br>Es de un viaje que ya se entregó. Si vas en un viaje nuevo, abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva.</div>':pasos());
   // 9-dic: «entregada sin POD» por logística, pero el chofer aún puede subir la Carta Porte firmada → aviso amable, no el rojo
   if(!D.cerrado&&D.falta_pod)$('#app').insertAdjacentHTML('afterbegin','<div class="msg infom" style="font-size:16px"><b>Falta la foto de la '+(D.traslado?'descarga':'Carta Porte firmada')+'.</b><br>Logística ya registró este viaje, pero todavía no tiene tu evidencia. Cuando '+(D.traslado?'descargues':'entregues')+', regístralo aquí abajo.</div>');
+  // 16-dic: el POD lo subió logística (WhatsApp); el chofer puede mandar el suyo y más fotos
+  else if(!D.cerrado&&D.pod_logistica)$('#app').insertAdjacentHTML('afterbegin','<div class="msg infom" style="font-size:16px"><b>Logística ya registró esta entrega.</b><br>Si tienes la '+(D.traslado?'evidencia de la descarga':'Carta Porte firmada')+' o más fotos, súbelas aquí abajo.<br><span class="muted">Revisa que el folio y el cliente sean los de tu viaje.</span></div>');
   else if(!D.cerrado&&(D.pod||RK.indexOf(D.status||'')>=5))$('#app').insertAdjacentHTML('afterbegin','<div class="msg errm" style="font-size:17px"><b>⚠ Este viaje ya se '+(D.traslado?'descargó':'entregó')+'.</b><br>Si vas en un viaje nuevo, este link <b>no es el tuyo</b>: abre el link nuevo que te mandó logística o escanea el QR de la Carta Porte nueva.</div>');
   if(!D.cerrado){[['a0','salida'],['a1','llegada'],['a2','entrega'],['a4','pod_extra'],['a3','incidente']].forEach(([id,acc])=>{if($('#'+id))$('#'+id).onclick=()=>forma(acc);});}
 }
@@ -106,8 +108,8 @@ function pasos(){const rk=D.falta_pod?(D.llegada?4:3):RK.indexOf(D.status||'');c
   const T=!!D.traslado;
   return (salio?ok('Salida registrada'):'<button class="big b0" id="a0">🚚 Ya cargué y salí</button>')
    +(llego?ok(T?'Llegada al patio registrada':'Llegada registrada'):'<button class="big b1" id="a1">'+(T?'📍 Llegué al patio / bodega':'📍 Llegué a la planta del cliente')+'</button>')
-   +(entrego?ok(T?'Descarga registrada. ¡Gracias!':'Entrega registrada con POD. ¡Gracias!')+'<button class="big b2" id="a4" style="background:#fff;color:var(--ok);border:2px solid var(--ok)">📎 Agregar fotos a la entrega<br><span style="font-size:13px;font-weight:400">faltó una firma, una hoja o salió borrosa</span></button>':(T?'<button class="big b2" id="a2" style="background:#4F6D8A">📦 Descargué (foto del comprobante del patio)</button>':'<button class="big b2" id="a2">✔ Entregué (foto de la Carta Porte firmada)</button>'))
-   +(entrego?'':'<button class="big b3" id="a3">⚠ Reportar un incidente</button>');
+   +(entrego?ok(T?'Descarga registrada. ¡Gracias!':D.pod_logistica?'Entrega registrada por logística':'Entrega registrada con POD. ¡Gracias!')+(D.pod_logistica?'<button class="big b2" id="a4">📎 Subir mi '+(T?'comprobante':'Carta Porte firmada')+' y más fotos</button>':'<button class="big b2" id="a4" style="background:#fff;color:var(--ok);border:2px solid var(--ok)">📎 Agregar fotos a la entrega<br><span style="font-size:13px;font-weight:400">faltó una firma, una hoja o salió borrosa</span></button>'):(T?'<button class="big b2" id="a2" style="background:#4F6D8A">📦 Descargué (foto del comprobante del patio)</button>':'<button class="big b2" id="a2">✔ Entregué (foto de la Carta Porte firmada)</button>'))
+   +(entrego&&!D.pod_logistica?'':'<button class="big b3" id="a3">⚠ Reportar un incidente</button>');
 }
 function forma(acc,nuevo){gps();
   const tit=(D.traslado?{pod_extra:'Fotos adicionales de la descarga',salida:'Salida con la carga',llegada:'Llegada al patio / bodega',entrega:'Descarga en patio / bodega',incidente:'Reportar incidente'}
@@ -116,7 +118,7 @@ function forma(acc,nuevo){gps();
   $('#app').innerHTML='<button class="volver" id="bk">← Volver</button><div class="card"><h2 style="margin:0 0 6px">'+(nuevo?'Camión nuevo · salida con la carga':tit)+'</h2><div class="muted" id="gps">📍 Obteniendo ubicación…</div>'
    +'<div class="muted">Regístralo tú, desde tu celular y en el momento, con la ubicación activada.</div>'
    +(nuevo?'<label>Placas del tracto</label><input id="pl" autocomplete="off"><label>¿Qué cargaste? (lo que anotaste en tu columna de la Carta Porte)</label><textarea id="cg" rows="3" placeholder="Ej. 12 paquetes de 2x4x8, 6 de 2x6x10"></textarea><div class="muted">Toma también foto de tu columna anotada en la Carta Porte.</div>':'')
-   +(acc==='pod_extra'?'<label>¿Qué se agrega?</label><select id="tipo">'+['Faltaba una firma o sello','Hoja adicional de la Carta Porte','La foto anterior salió borrosa','Otro'].map(t=>'<option>'+esc(t)+'</option>').join('')+'</select>':'')
+   +(acc==='pod_extra'?'<label>¿Qué se agrega?</label><select id="tipo">'+(D.pod_logistica?[D.traslado?'Comprobante de la descarga':'Carta Porte firmada (POD del transportista)']:[]).concat(['Faltaba una firma o sello','Hoja adicional de la Carta Porte','La foto anterior salió borrosa','Otro']).map(t=>'<option>'+esc(t)+'</option>').join('')+'</select>':'')
    +(acc==='incidente'?'<label>¿Qué pasó?</label><select id="tipo">'+TIPOS.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select>':'')
    +'<label>'+foto+' (hasta 10)</label><label class="fbtn">📷 Tomar foto<input type="file" id="fc" accept="image/*" capture="environment"></label><label class="fbtn">🖼 Galería<input type="file" id="fg" accept="image/*" multiple></label><div class="thumbs" id="th"></div>'
    +'<label>Tu nombre</label><input id="nom" autocomplete="name">'
